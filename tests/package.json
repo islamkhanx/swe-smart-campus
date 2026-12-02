@@ -1,0 +1,8 @@
+{
+  "name": "sis-06-acceptance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node browser-check.mjs" },
+  "devDependencies": { "playwright-core": "1.62.1" }
+}

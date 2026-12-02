@@ -1,0 +1,11 @@
+{
+  "name": "sis-06-room-checker",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node-red --settings settings.cjs --userDir .node-red"
+  },
+  "dependencies": {
+    "node-red": "4.1.7"
+  }
+}

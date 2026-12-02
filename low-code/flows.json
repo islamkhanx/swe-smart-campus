@@ -1,0 +1,435 @@
+[
+  {
+    "id": "b7a0000000000120",
+    "type": "tab",
+    "label": "Study Room A",
+    "disabled": false,
+    "info": "One fixed sample day. Read-only checks run through a first-match Switch node."
+  },
+  {
+    "id": "seedcheck",
+    "type": "switch",
+    "z": "b7a0000000000120",
+    "name": "Timetable loaded?",
+    "property": "timetable",
+    "propertyType": "flow",
+    "rules": [
+      {
+        "t": "null"
+      },
+      {
+        "t": "else"
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 2,
+    "x": 555,
+    "y": 115,
+    "wires": [
+      [
+        "store"
+      ],
+      [
+        "read"
+      ]
+    ]
+  },
+  {
+    "id": "store",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Initialize timetable",
+    "rules": [
+      {
+        "t": "set",
+        "p": "timetable",
+        "pt": "flow",
+        "to": "{\"room\": \"Study Room A\", \"now\": 540, \"bookings\": [{\"start\": 600, \"end\": 660}]}",
+        "tot": "json"
+      }
+    ],
+    "x": 765,
+    "y": 60,
+    "wires": [
+      [
+        "read"
+      ]
+    ]
+  },
+  {
+    "id": "get",
+    "type": "http in",
+    "z": "b7a0000000000120",
+    "name": "Open checker",
+    "url": "/check",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 110,
+    "y": 170,
+    "wires": [
+      [
+        "defaults"
+      ]
+    ]
+  },
+  {
+    "id": "post",
+    "type": "http in",
+    "z": "b7a0000000000120",
+    "name": "Check request",
+    "url": "/check",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 110,
+    "y": 235,
+    "wires": [
+      [
+        "parse"
+      ]
+    ]
+  },
+  {
+    "id": "defaults",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Default form values",
+    "rules": [
+      {
+        "t": "set",
+        "p": "form",
+        "pt": "msg",
+        "to": "{\"start\": 720, \"duration\": 60, \"blocked\": false}",
+        "tot": "json"
+      }
+    ],
+    "x": 340,
+    "y": 170,
+    "wires": [
+      [
+        "seedcheck"
+      ]
+    ]
+  },
+  {
+    "id": "parse",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Read form fields",
+    "rules": [
+      {
+        "t": "set",
+        "p": "form",
+        "pt": "msg",
+        "to": "$type(payload) = \"object\" ? (\n  $integer := function($value) {\n    $type($value) = \"number\" ? ($floor($value) = $value ? $value : null) :\n    ($type($value) = \"string\" and $length($trim($string($value))) <= 12 ?\n      ($contains($trim($value), /^[+-]?[0-9]+$/) ? $number($replace($trim($value), /^\\+/, \"\")) : null) : null)\n  };\n  $blocked := $lookup(payload, \"blocked\");\n  {\"start\": $integer($lookup(payload,\"start\")), \"duration\": $integer($lookup(payload,\"duration\")),\n   \"blocked\": $blocked = \"yes\" or $blocked = true,\n   \"validFlag\": $not($exists($blocked)) or $blocked = \"yes\" or $type($blocked) = \"boolean\"}\n) : {\"start\":null,\"duration\":null,\"blocked\":false,\"validFlag\":false}",
+        "tot": "jsonata"
+      }
+    ],
+    "x": 340,
+    "y": 235,
+    "wires": [
+      [
+        "seedcheck"
+      ]
+    ]
+  },
+  {
+    "id": "read",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Read timetable",
+    "rules": [
+      {
+        "t": "set",
+        "p": "fixture",
+        "pt": "msg",
+        "to": "timetable",
+        "tot": "flow"
+      },
+      {
+        "t": "set",
+        "p": "clockLabel",
+        "pt": "msg",
+        "to": "($clock := function($n) { $formatInteger($floor($n/60),\"00\") & \":\" & $formatInteger($n%60,\"00\") }; $clock(fixture.now))",
+        "tot": "jsonata"
+      },
+      {
+        "t": "set",
+        "p": "slots",
+        "pt": "msg",
+        "to": "($clock := function($n) { $formatInteger($floor($n/60),\"00\") & \":\" & $formatInteger($n%60,\"00\") }; fixture.bookings.{\"start\":start,\"end\":end,\"range\":$clock(start) & \"–\" & $clock(end)}[])",
+        "tot": "jsonata"
+      }
+    ],
+    "x": 575,
+    "y": 195,
+    "wires": [
+      [
+        "method"
+      ]
+    ]
+  },
+  {
+    "id": "method",
+    "type": "switch",
+    "z": "b7a0000000000120",
+    "name": "Opening form?",
+    "property": "req.method",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "eq",
+        "v": "GET",
+        "vt": "str"
+      },
+      {
+        "t": "else"
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 2,
+    "x": 802,
+    "y": 195,
+    "wires": [
+      [
+        "render"
+      ],
+      [
+        "choice"
+      ]
+    ]
+  },
+  {
+    "id": "choice",
+    "type": "switch",
+    "z": "b7a0000000000120",
+    "name": "Check rules in order",
+    "property": "form",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "jsonata_exp",
+        "v": "form.validFlag = false or $type(form.start) != \"number\" or $type(form.duration) != \"number\" or form.start < 0 or form.duration <= 0 or form.start + form.duration > 1440",
+        "vt": "jsonata"
+      },
+      {
+        "t": "jsonata_exp",
+        "v": "form.start <= fixture.now",
+        "vt": "jsonata"
+      },
+      {
+        "t": "jsonata_exp",
+        "v": "form.duration > 120",
+        "vt": "jsonata"
+      },
+      {
+        "t": "jsonata_exp",
+        "v": "form.blocked",
+        "vt": "jsonata"
+      },
+      {
+        "t": "jsonata_exp",
+        "v": "($s := form.start; $e := $s + form.duration; $count(fixture.bookings[$s < end and $e > start]) > 0)",
+        "vt": "jsonata"
+      },
+      {
+        "t": "else"
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 6,
+    "x": 380,
+    "y": 410,
+    "wires": [
+      [
+        "invalid"
+      ],
+      [
+        "past"
+      ],
+      [
+        "duration"
+      ],
+      [
+        "blocked"
+      ],
+      [
+        "overlap"
+      ],
+      [
+        "free"
+      ]
+    ]
+  },
+  {
+    "id": "invalid",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Invalid input",
+    "rules": [
+      {
+        "t": "set",
+        "p": "decision",
+        "pt": "msg",
+        "to": "{\"isAvailable\": false, \"reasonCode\": \"INVALID\", \"label\": \"Unavailable\", \"message\": \"Enter a whole-minute start and a positive whole-minute duration within the same day.\"}",
+        "tot": "json"
+      }
+    ],
+    "x": 660,
+    "y": 295,
+    "wires": [
+      [
+        "render"
+      ]
+    ]
+  },
+  {
+    "id": "past",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Past start",
+    "rules": [
+      {
+        "t": "set",
+        "p": "decision",
+        "pt": "msg",
+        "to": "{\"isAvailable\": false, \"reasonCode\": \"PAST\", \"label\": \"Unavailable\", \"message\": \"Choose a start after the current time shown on the timetable.\"}",
+        "tot": "json"
+      }
+    ],
+    "x": 660,
+    "y": 343,
+    "wires": [
+      [
+        "render"
+      ]
+    ]
+  },
+  {
+    "id": "duration",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Over 120 min",
+    "rules": [
+      {
+        "t": "set",
+        "p": "decision",
+        "pt": "msg",
+        "to": "{\"isAvailable\": false, \"reasonCode\": \"DURATION\", \"label\": \"Unavailable\", \"message\": \"A booking can last at most 120 minutes. Choose a shorter duration.\"}",
+        "tot": "json"
+      }
+    ],
+    "x": 660,
+    "y": 391,
+    "wires": [
+      [
+        "render"
+      ]
+    ]
+  },
+  {
+    "id": "blocked",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Blocked room",
+    "rules": [
+      {
+        "t": "set",
+        "p": "decision",
+        "pt": "msg",
+        "to": "{\"isAvailable\": false, \"reasonCode\": \"BLOCKED\", \"label\": \"Unavailable\", \"message\": \"The room is blocked and cannot accept a booking.\"}",
+        "tot": "json"
+      }
+    ],
+    "x": 660,
+    "y": 439,
+    "wires": [
+      [
+        "render"
+      ]
+    ]
+  },
+  {
+    "id": "overlap",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Booking overlap",
+    "rules": [
+      {
+        "t": "set",
+        "p": "decision",
+        "pt": "msg",
+        "to": "{\"isAvailable\": false, \"reasonCode\": \"OVERLAP\", \"label\": \"Unavailable\", \"message\": \"The requested time overlaps an existing booking. Choose a different time.\"}",
+        "tot": "json"
+      }
+    ],
+    "x": 660,
+    "y": 487,
+    "wires": [
+      [
+        "render"
+      ]
+    ]
+  },
+  {
+    "id": "free",
+    "type": "change",
+    "z": "b7a0000000000120",
+    "name": "Available slot",
+    "rules": [
+      {
+        "t": "set",
+        "p": "decision",
+        "pt": "msg",
+        "to": "{\"isAvailable\": true, \"reasonCode\": \"AVAILABLE\", \"label\": \"Available\", \"message\": \"The room is available for this time. This check does not reserve it.\"}",
+        "tot": "json"
+      }
+    ],
+    "x": 660,
+    "y": 535,
+    "wires": [
+      [
+        "render"
+      ]
+    ]
+  },
+  {
+    "id": "render",
+    "type": "template",
+    "z": "b7a0000000000120",
+    "name": "Render checker",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "mustache",
+    "template": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Study Room A · Room availability</title>\n<style>\n*{box-sizing:border-box}body{margin:0;color:#142b2c;background:#f3f4ef;font:16px/1.5 -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}header{padding:18px max(24px,calc((100vw - 900px)/2));display:flex;gap:20px;align-items:center;background:#173f3e;color:white;border-bottom:5px solid #aac87c}header strong{font-size:17px;letter-spacing:.03em}header span{font-size:14px}main{max-width:946px;margin:44px auto;padding:0 23px}h1{font:normal clamp(36px,6vw,58px)/1.12 Georgia,serif;margin:4px 0 10px;color:#143c3c}h2{margin:0 0 12px;font-size:21px}p{margin:0 0 16px}.intro{font-size:17px;color:#435c59}.grid{margin-top:27px;display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start}.panel{padding:24px;background:white;border:1px solid #c5cfbf;border-radius:7px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}.fields label{font-weight:650}input[type=number]{display:block;margin-top:5px;width:100%;font-size:19px;padding:9px;border:1px solid #778b80;border-radius:4px}small{font-size:13px;color:#4b605a}.check{display:flex;align-items:center;gap:7px;margin:18px 0}.check input{width:17px;height:17px;accent-color:#174a42}button{border:0;border-radius:4px;background:#174a42;color:white;font-weight:650;font-size:16px;padding:12px 18px;cursor:pointer}button:hover{background:#286057}.status{border-left:4px solid #a85d39;margin-top:21px;padding:12px 14px;background:#fff2e7}.status.available{border-color:#477b50;background:#edf5e8}.status strong{font-size:20px}.status p{margin:4px 0}.status code{font-size:11px;color:#46564b}dl{margin:0}dl div{border-top:1px solid #d8ddd5;padding:9px 0;display:flex;justify-content:space-between;gap:10px}dt{color:#4c6159}dd{margin:0;font-weight:600;text-align:right}.note{color:#53665d;font-size:14px;margin:15px 0 0}.panel aside{margin-top:12px}@media(max-width:670px){header{padding:14px 20px;gap:12px}main{margin:24px auto;padding:0 16px}.grid{grid-template-columns:1fr;gap:14px}.panel{padding:17px}.intro{font-size:15px}header span{font-size:12px}}\n</style></head>\n<body><header><strong>Smart Campus</strong><span>Node-RED · Local prototype</span></header><main><h1>{{fixture.room}}</h1><p class=\"intro\">Check a time on the sample timetable. Each check leaves the room schedule unchanged.</p>\n<div class=\"grid\"><section class=\"panel\"><h2>Check availability</h2><form method=\"post\" action=\"/check\" novalidate><div class=\"fields\">\n<label for=\"start\">Start time<input id=\"start\" name=\"start\" type=\"number\" step=\"1\" min=\"0\" max=\"1439\" value=\"{{form.start}}\"><small>Minutes after midnight</small></label>\n<label for=\"duration\">Duration<input id=\"duration\" name=\"duration\" type=\"number\" min=\"1\" max=\"120\" step=\"1\" value=\"{{form.duration}}\"><small>1 to 120 minutes</small></label>\n</div><label class=\"check\"><input id=\"blocked\" type=\"checkbox\" name=\"blocked\" value=\"yes\" {{#form.blocked}}checked{{/form.blocked}}>Room is blocked</label><button type=\"submit\">Check availability</button></form>\n{{#decision}}<div class=\"status {{#isAvailable}}available{{/isAvailable}}\" id=\"result\" role=\"status\" data-code=\"{{reasonCode}}\" data-available=\"{{isAvailable}}\"><strong>{{label}}</strong><p>{{message}}</p><code>{{reasonCode}}</code></div>{{/decision}}\n</section><section class=\"panel\"><h2>Room schedule</h2><dl><div><dt>Sample clock</dt><dd>{{clockLabel}}</dd></div>\n{{#slots}}<div class=\"booking\" data-start=\"{{start}}\" data-end=\"{{end}}\"><dt>Existing booking</dt><dd>{{range}}</dd></div>{{/slots}}</dl>\n<p class=\"note\">Fictional room, fixed sample day. Checking a time does not create a reservation.</p></section></div></main></body></html>\n",
+    "output": "str",
+    "x": 960,
+    "y": 406,
+    "wires": [
+      [
+        "reply"
+      ]
+    ]
+  },
+  {
+    "id": "reply",
+    "type": "http response",
+    "z": "b7a0000000000120",
+    "name": "Send page",
+    "statusCode": "",
+    "headers": {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    },
+    "x": 1175,
+    "y": 406,
+    "wires": []
+  }
+]

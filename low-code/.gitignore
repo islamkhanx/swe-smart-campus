@@ -1,0 +1,4 @@
+node_modules/
+.node-red/
+flows_cred.json
+.flows.json.backup

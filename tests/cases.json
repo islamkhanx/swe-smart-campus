@@ -1,0 +1,123 @@
+{
+  "room": "Study Room A",
+  "now": 540,
+  "bookings": [
+    {
+      "start": 600,
+      "end": 660
+    }
+  ],
+  "cases": [
+    {
+      "id": "T1",
+      "scenario": "Free interval",
+      "start": 720,
+      "duration": 60,
+      "blocked": false,
+      "isAvailable": true,
+      "reasonCode": "AVAILABLE"
+    },
+    {
+      "id": "T2",
+      "scenario": "Partial overlap",
+      "start": 630,
+      "duration": 60,
+      "blocked": false,
+      "isAvailable": false,
+      "reasonCode": "OVERLAP"
+    },
+    {
+      "id": "T3",
+      "scenario": "Blocked room",
+      "start": 720,
+      "duration": 60,
+      "blocked": true,
+      "isAvailable": false,
+      "reasonCode": "BLOCKED"
+    },
+    {
+      "id": "T4",
+      "scenario": "Zero duration",
+      "start": 720,
+      "duration": 0,
+      "blocked": false,
+      "isAvailable": false,
+      "reasonCode": "INVALID"
+    },
+    {
+      "id": "T5",
+      "scenario": "Overlong duration",
+      "start": 720,
+      "duration": 121,
+      "blocked": false,
+      "isAvailable": false,
+      "reasonCode": "DURATION"
+    },
+    {
+      "id": "T6",
+      "scenario": "Past start",
+      "start": 510,
+      "duration": 30,
+      "blocked": false,
+      "isAvailable": false,
+      "reasonCode": "PAST"
+    },
+    {
+      "id": "T7",
+      "scenario": "Starts at booking end",
+      "start": 660,
+      "duration": 30,
+      "blocked": false,
+      "isAvailable": true,
+      "reasonCode": "AVAILABLE"
+    },
+    {
+      "id": "T8",
+      "scenario": "Fixture unchanged after T1 through T7",
+      "beforeCase": "T1",
+      "afterCase": "T7",
+      "expectedBookings": [
+        {
+          "start": 600,
+          "end": 660
+        }
+      ]
+    },
+    {
+      "id": "T9",
+      "scenario": "Start minute with a leading zero",
+      "start": "0720",
+      "duration": 60,
+      "blocked": false,
+      "isAvailable": true,
+      "reasonCode": "AVAILABLE"
+    },
+    {
+      "id": "T10",
+      "scenario": "Repeat T1, same result",
+      "start": 720,
+      "duration": 60,
+      "blocked": false,
+      "isAvailable": true,
+      "reasonCode": "AVAILABLE"
+    },
+    {
+      "id": "T11",
+      "scenario": "Missing start field",
+      "start": "",
+      "duration": 60,
+      "blocked": false,
+      "isAvailable": false,
+      "reasonCode": "INVALID"
+    },
+    {
+      "id": "T12",
+      "scenario": "Maximum allowed duration",
+      "start": 720,
+      "duration": 120,
+      "blocked": false,
+      "isAvailable": true,
+      "reasonCode": "AVAILABLE"
+    }
+  ]
+}
